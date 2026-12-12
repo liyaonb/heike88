@@ -768,22 +768,31 @@ function renderTask(t){
 
 /* ---------- 线路质量 ---------- */
 function checkLine(){
-  const t0=performance.now();
+  // 第一次请求含握手（云上要 2 秒多），所以先热身一次再测量，才代表真实每次操作的成本
   fetch('/healthz',{cache:'no-store'}).then(r=>r.text()).then(()=>{
-    lineMs=Math.round(performance.now()-t0);
+    const t0=performance.now();
+    return fetch('/healthz',{cache:'no-store'}).then(r=>r.text()).then(()=>{
+      lineMs=Math.round(performance.now()-t0);
+    });
+  }).then(()=>{
     const el=document.getElementById('line');
     el.textContent='线路 '+lineMs+'ms';
-    el.style.color=lineMs>800?'#e5534b':(lineMs>300?'#f0b429':'#3fb950');
-    const h=location.hostname;
-    const fast=[ '127.0.0.1','localhost','192.168.1.3' ].indexOf(h)>=0;
-    if(!fast||lineMs>800){
-      const lan=lineRoutes['lan']||'http://192.168.1.3:8080';
-      const b=document.getElementById('warn');
-      b.style.display='block';
-      b.innerHTML='当前走外网入口，每次操作要等 '+lineMs+'ms，投屏基本不可用。'+
-        '同一 WiFi 就用本地入口：<a href="'+lan+'/?t='+encodeURIComponent(tok)+'">'+lan+'</a>'+
-        ' · 手机在 4G 就用 <a href="'+((lineRoutes['v6']||'')+'/?t='+encodeURIComponent(tok))+'">公网 IPv6</a>';
+    el.style.color=lineMs>700?'#e5534b':(lineMs>300?'#f0b429':'#3fb950');
+    const b=document.getElementById('warn');
+    if(lineMs<=700){b.style.display='none';return;}
+    const t=encodeURIComponent(tok);
+    const cloud=/onrender\.com$/i.test(location.hostname);
+    let alt;
+    if(cloud){
+      alt='本地转发入口（同一个云端，只是绕开浏览器到 onrender 的问题）：'+
+        '<a href="http://127.0.0.1:8090/?t='+t+'">http://127.0.0.1:8090</a>　双击 09-cloud-console.bat 启动';
+    }else{
+      const lan=lineRoutes['lan']||'http://127.0.0.1:8080';
+      alt='本地入口 <a href="'+lan+'/?t='+t+'">'+lan+'</a>';
+      if(lineRoutes['v6'])alt+=' · 手机 4G 用 <a href="'+lineRoutes['v6']+'/?t='+t+'">公网 IPv6</a>';
     }
+    b.style.display='block';
+    b.innerHTML='这条线路单次操作 '+lineMs+'ms。'+alt;
   }).catch(()=>{});
 }
 setTimeout(checkLine,600);
