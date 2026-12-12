@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: agent-console
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: "echo no-build-needed"
+    startCommand: "python c2.py --host 0.0.0.0 --port $PORT"
+    healthCheckPath: /healthz
+    envVars:
+      - key: C2_TOKEN
+        value: 4Dh7Pi74rypYtlhh13wigxCUJsQ
+      - key: C2_DEV_TOKEN
+        value: mytoken2024
+      - key: C2_BEACON_INTERVAL
+        value: "1"
+      - key: PYTHON_VERSION
+        value: 3.12.6
