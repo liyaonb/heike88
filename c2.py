@@ -253,7 +253,7 @@ class H(BaseHTTPRequestHandler):
         if p in ("/healthz", "/favicon.ico"):
             return self._json(200, {"ok": 1, "ver": VERSION})
         # 设备侧接口用设备令牌，其余用管理令牌
-        if p in ("/api/beacon", "/api/frame", "/api/blob"):
+        if p in ("/api/beacon", "/api/frame", "/api/blob", "/api/poll"):
             if not self._auth_dev(q):
                 return self._json(401, {"e": "auth"})
         elif not self._auth(q):
@@ -262,6 +262,8 @@ class H(BaseHTTPRequestHandler):
             return self._frame_put(q)
         if p == "/api/beacon":
             return self._beacon(self._body())
+        if p == "/api/poll":
+            return self._poll(self._body())
         if p == "/api/blob":
             return self._upload(self._body())
         if p == "/api/cmd":
@@ -402,6 +404,53 @@ class H(BaseHTTPRequestHandler):
             for t in tasks:
                 c.execute("UPDATE tasks SET status='sent' WHERE tid=?", (t["tid"],))
         self._json(200, {"tasks": tasks, "interval": BEACON_INTERVAL})
+
+    def _poll(self, b):
+        """长轮询：有指令立刻返回，没有就挂最多 25 秒。新客户端用它，指令延迟 ≈ 网络 RTT。"""
+        dev = str(b.get("id") or "unknown")
+        now = time.time()
+        info = b.get("info") or {}
+        ip = (self.headers.get("CF-Connecting-IP")
+              or (self.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+              or self.client_address[0])
+        with DB_LOCK, db() as c:
+            row = c.execute("SELECT blocked FROM devices WHERE id=?", (dev,)).fetchone()
+            if row is not None and row["blocked"]:
+                return self._json(200, {"tasks": [], "block": 1, "interval": 30})
+            c.execute(
+                "INSERT INTO devices(id,info,last_seen,ip) VALUES(?,?,?,?) "
+                "ON CONFLICT(id) DO UPDATE SET info=excluded.info,last_seen=excluded.last_seen,ip=excluded.ip",
+                (dev, json.dumps(info, ensure_ascii=False), now, ip))
+            for r in (b.get("results") or []):
+                tid = str(r.get("tid") or "")
+                c.execute("UPDATE tasks SET status=?,output=?,done_ts=? WHERE tid=?",
+                          (str(r.get("status") or "ok"), r.get("output") or "", now, tid))
+            rows = c.execute(
+                "SELECT tid,cmd,args FROM tasks WHERE dev=? AND status='queued' ORDER BY ts LIMIT 4",
+                (dev,)).fetchall()
+            tasks = [dict(r) for r in rows]
+            for t in tasks:
+                c.execute("UPDATE tasks SET status='sent' WHERE tid=?", (t["tid"],))
+        if tasks:
+            return self._json(200, {"tasks": tasks, "wait": 0})
+        # 没有指令：挂着等，最多 25 秒；期间若有新指令立刻返回
+        deadline = time.time() + 25
+        while time.time() < deadline:
+            time.sleep(0.25)
+            with DB_LOCK, db() as c:
+                rows = c.execute(
+                    "SELECT tid,cmd,args FROM tasks WHERE dev=? AND status='queued' ORDER BY ts LIMIT 4",
+                    (dev,)).fetchall()
+                tasks = [dict(r) for r in rows]
+                for t in tasks:
+                    c.execute("UPDATE tasks SET status='sent' WHERE tid=?", (t["tid"],))
+                if tasks:
+                    c.execute("UPDATE devices SET last_seen=? WHERE id=?", (time.time(), dev))
+            if tasks:
+                return self._json(200, {"tasks": tasks, "wait": int(time.time() - now)})
+        with DB_LOCK, db() as c:
+            c.execute("UPDATE devices SET last_seen=? WHERE id=?", (time.time(), dev))
+        return self._json(200, {"tasks": [], "wait": int(time.time() - now)})
 
     def _frame_put(self, q):
         dev = q.get("dev", ["?"])[0]
