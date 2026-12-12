@@ -663,9 +663,12 @@ let devScreen={w:1080,h:2400}, liveOn=false, liveTimer=null, p0=null;
 const shotEl=document.getElementById('shot'), hintEl=document.getElementById('hint');
 document.getElementById('tok').value=tok;
 
-function saveTok(){tok=document.getElementById('tok').value.trim();liveOn=false;if(liveTimer)clearInterval(liveTimer);liveTimer=null;localStorage.setItem('c2tok',tok);seen=0;poll();}
-function api(p,body){const o={method:body?'POST':'GET',headers:{'X-Auth':tok}};
+function saveTok(){tok=document.getElementById('tok').value.trim();liveOn=false;if(liveTimer)clearInterval(liveTimer);liveTimer=null;localStorage.setItem('c2tok',tok);seen=0;
+  document.getElementById('stat').textContent='连接中…';document.getElementById('stat').style.color='#f0b429';
+  poll();}
+function api(p,body,signal){const o={method:body?'POST':'GET',headers:{'X-Auth':tok}};
   if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body);}
+  if(signal)o.signal=signal;
   return fetch(p,o).then(r=>r.json());}
 function C(cmd,args){if(!sel)return;print('<span style="color:#7d8798">→ '+esc(cmd)+' 已排队</span>');
   api('/api/cmd',{dev:sel,cmd:cmd,args:args||{}}).then(()=>setTimeout(poll,250)).catch(()=>{});}
@@ -678,8 +681,15 @@ function poll(){
   pollTick++;
   if(liveOn&&(pollTick%3))return;   // 投屏时降低状态轮询，省带宽
   pollBusy=true;
-  api('/api/state?since='+seen+(sel?'&dev='+encodeURIComponent(sel):''))
+  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  const slow=setTimeout(()=>{
+    const el=document.getElementById('stat');
+    if(pollBusy){el.textContent='云端冷启动中…（免费实例，最多等 60 秒）';el.style.color='#f0b429';}
+  },5000);
+  const killer=ctl?setTimeout(()=>{try{ctl.abort();}catch(e){}},75000):null;
+  api('/api/state?since='+seen+(sel?'&dev='+encodeURIComponent(sel):''),null,ctl?ctl.signal:null)
   .then(s=>{
+    clearTimeout(slow);clearTimeout(killer);pollBusy=false;
     if(s&&s.e){document.getElementById('stat').textContent='令牌不对：这里要填管理令牌，不是设备令牌';
       document.getElementById('stat').style.color='#e55';document.getElementById('cnt').textContent='—';return;}
     document.getElementById('stat').style.color='';
@@ -701,7 +711,9 @@ function poll(){
       if((t.done_ts||0)>seen||(t.ts>seen&&t.status==='sent'))renderTask(t);
       seen=Math.max(seen,t.done_ts||0,t.ts||0);
     });
-  }).catch(e=>{document.getElementById('stat').textContent='连接失败';});
+  }).catch(e=>{clearTimeout(slow);clearTimeout(killer);pollBusy=false;
+    document.getElementById('stat').textContent=(e&&e.name==='AbortError')?'云端超时（免费实例冷启动，稍后自动重试）':'连接失败';
+    document.getElementById('stat').style.color='#e5534b';});
 }
 function pickScreen(sc){
   const m=(sc||'').match(/(\d+)x(\d+)/);
