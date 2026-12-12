@@ -660,6 +660,7 @@ const qp=new URLSearchParams(location.search).get('t');
 let tok=qp||localStorage.getItem('c2tok')||'', sel=localStorage.getItem('c2dev')||'', seen=0;
 if(qp)localStorage.setItem('c2tok',qp);
 let devScreen={w:1080,h:2400}, liveOn=false, liveTimer=null, p0=null;
+let pollBusy=false, pollTick=0, liveBusy=false, liveTicks=[], liveKB=0, lineMs=0, lineRoutes={};
 const shotEl=document.getElementById('shot'), hintEl=document.getElementById('hint');
 document.getElementById('tok').value=tok;
 
@@ -766,7 +767,6 @@ function renderTask(t){
 }
 
 /* ---------- 线路质量 ---------- */
-let lineMs=0, lineRoutes={};
 function checkLine(){
   const t0=performance.now();
   fetch('/healthz',{cache:'no-store'}).then(r=>r.text()).then(()=>{
@@ -820,7 +820,6 @@ function setRoute(){
     setTimeout(poll,3500);
   }).catch(()=>print('<span class="e">切换失败</span>'));
 }
-let liveBusy=false, liveTicks=[], liveKB=0, pollTick=0;
 function liveStats(){
   const el=document.getElementById('livestat');if(!el)return;
   if(!liveOn){el.textContent='—';return;}
