@@ -557,393 +557,376 @@ class H(BaseHTTPRequestHandler):
 # UI
 # ----------------------------------------------------------------------------
 PAGE = r"""<!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8">
-<title>Agent Console</title>
+<html lang="zh-CN"><head>
+<meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AGENT CONSOLE</title>
 <style>
-:root{--bg:#0d1117;--pn:#161b22;--bd:#30363d;--fg:#c9d1d9;--dim:#8b949e;--ac:#58a6ff;--ok:#3fb950;--pk:#ff3b7f}
+:root{--bg:#0d1117;--pan:#151b24;--line:#232b38;--fg:#d5dae2;--dim:#7d8798;--ac:#2f81f7;--ok:#3fb950;--warn:#f0b429;--err:#e5534b}
 *{box-sizing:border-box}
-body{margin:0;font:13px/1.5 -apple-system,"Segoe UI",Roboto,"Microsoft YaHei",sans-serif;background:var(--bg);color:var(--fg);height:100vh;overflow:hidden}
-header{display:flex;gap:10px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--bd);background:var(--pn)}
-header h1{font-size:14px;margin:0;font-weight:600;letter-spacing:.5px}
-input,button,select,textarea{font:inherit;background:#0b1017;color:var(--fg);border:1px solid var(--bd);border-radius:6px;padding:5px 9px}
-button{background:#21262d;cursor:pointer}
-button:hover{border-color:var(--ac)}
-button.p{background:#1f6feb33;border-color:#1f6feb}
-button.on{background:#ff3b7f33;border-color:var(--pk);color:#fff}
-#wrap{display:grid;grid-template-columns:230px 1fr;height:calc(100vh - 45px)}
-#devs{border-right:1px solid var(--bd);overflow:auto;padding:8px}
-.dev{padding:8px;border:1px solid var(--bd);border-radius:8px;margin-bottom:8px;cursor:pointer;background:var(--pn)}
-.dev.sel{border-color:var(--ac);box-shadow:0 0 0 1px var(--ac) inset}
-.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#555;margin-right:6px}
+body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.5 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--pan)}
+header b{font-size:14px;letter-spacing:1px}
+input,select,button{font:inherit;color:var(--fg);background:#0b1017;border:1px solid var(--line);border-radius:6px;padding:5px 9px;outline:none}
+button{cursor:pointer}
+button:hover{border-color:#39445a}
+button.p{background:#1f6feb;border-color:#1f6feb;color:#fff}
+button.p.on{background:#b62324;border-color:#b62324}
+button.ghost{background:transparent}
+.tag{font-size:11px;padding:2px 8px;border-radius:10px;border:1px solid var(--line);color:var(--dim)}
+#warn{display:none;background:#5a1d1d;color:#ffd7d7;padding:6px 12px;font-size:12px}
+#warn a{color:#ffb3b3}
+main{flex:1;display:flex;min-height:0}
+aside{width:230px;border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+.sec{padding:8px 10px;color:var(--dim);font-size:11px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+#devs{flex:1;overflow:auto}
+.dev{padding:8px 10px;border-bottom:1px solid #1a2130;cursor:pointer}
+.dev:hover{background:#182030}
+.dev.sel{background:#1b2a44;border-left:3px solid var(--ac)}
+.dev .r1{display:flex;align-items:center;gap:6px}
+.dev .r2,.dev .r3{color:var(--dim);font-size:11px;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:#39445a;flex:none}
 .dot.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
-.dev small{color:var(--dim);display:block;overflow:hidden;text-overflow:ellipsis}
-#main{display:flex;flex-direction:column;overflow:hidden}
-#bar{display:flex;flex-wrap:wrap;gap:6px;padding:6px 8px;border-bottom:1px solid var(--bd);background:var(--pn)}
-#stage{display:flex;gap:8px;padding:8px;border-bottom:1px solid var(--bd);height:42vh;min-height:250px}
-#screenbox{flex:1;background:#05070a;border:1px solid var(--bd);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative}
-#shot{max-width:100%;max-height:100%;cursor:crosshair;touch-action:none;user-select:none}
-#hint{position:absolute;color:#6b7280;font-size:12px;text-align:center;padding:12px;pointer-events:none}
-#pad{width:206px;display:flex;flex-direction:column;gap:6px;overflow:auto}
-#pad .row{display:flex;gap:6px}
-#pad .row button,#pad .row select,#pad .row input{flex:1}
-#out{flex:1;overflow:auto;padding:10px;font-family:ui-monospace,Consolas,monospace;font-size:12px;white-space:pre-wrap;word-break:break-all}
-#out .t{border-bottom:1px dashed #21262d;padding:6px 0}
-#out .h{color:var(--ac)}
-#out .e{color:#f85149}
-img.shot{max-width:100%;border:1px solid var(--bd);border-radius:6px;margin-top:6px}
-#cmdline{display:flex;gap:6px;padding:8px;border-top:1px solid var(--bd);background:var(--pn)}
-#cmdline input{flex:1}
-.tag{font-size:11px;padding:1px 6px;border:1px solid var(--bd);border-radius:10px;color:var(--dim);text-align:center}
-</style></head><body>
+#devtools{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px;border-top:1px solid var(--line)}
+#devtools button{font-size:12px;padding:5px}
+#stage{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
+#screen{flex:1;position:relative;display:flex;align-items:center;justify-content:center;background:#05080d;overflow:hidden}
+#shot{max-width:100%;max-height:100%;display:block;cursor:crosshair}
+#hint{position:absolute;color:var(--dim);text-align:center;font-size:13px;pointer-events:none}
+#ctrl{display:flex;flex-wrap:wrap;gap:6px;padding:8px;border-top:1px solid var(--line);background:var(--pan)}
+#ctrl button,#ctrl select{font-size:12px}
+#meta{padding:4px 10px;color:var(--dim);font-size:11px;border-top:1px solid var(--line)}
+#side{width:380px;border-left:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#tabs{display:flex;gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.tab{font-size:12px;padding:4px 10px;border-radius:14px}
+.tab.on{background:#1f6feb;border-color:#1f6feb;color:#fff}
+.panel{flex:1;overflow:auto;padding:10px;display:none;min-height:0}
+.panel.on{display:block}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.grid button{font-size:12px;text-align:left;padding:8px}
+pre{margin:0;white-space:pre-wrap;word-break:break-all;font:12px/1.5 Consolas,monospace}
+.kv{width:100%;border-collapse:collapse;font-size:12px}
+.kv td{border-bottom:1px solid #1a2130;padding:4px 6px;vertical-align:top}
+.kv td:first-child{color:var(--dim);width:38%}
+.sms{border-left:2px solid var(--ac);padding:4px 8px;margin:6px 0;background:#101722;border-radius:4px}
+.sms .h{color:var(--warn);font-size:11px}
+.row{display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #1a2130;font-size:12px}
+.row a{color:var(--ac);text-decoration:none}
+.log{font:12px/1.5 Consolas,monospace;border-bottom:1px solid #141b26;padding:4px 0}
+.log .t{color:var(--dim)}
+.h{color:var(--ok)}.e{color:var(--err)}.w{color:var(--warn)}
+footer{display:flex;gap:6px;padding:8px 12px;border-top:1px solid var(--line);background:var(--pan)}
+footer input{flex:1}
+body.full aside,body.full #side,body.full header,body.full footer,body.full #ctrl,body.full #meta,.full #side{display:none}
+body.full #stage{position:fixed;inset:0;background:#000;z-index:9}
+#fabs{position:absolute;top:8px;right:8px;display:none;gap:6px}
+body.full #fabs{display:flex}
+</style></head>
+<body>
 <header>
-  <h1>AGENT CONSOLE</h1>
-  <input id="tok" placeholder="token" style="width:130px">
+  <b>AGENT CONSOLE</b>
+  <input id="tok" placeholder="token" style="width:120px">
   <button class="p" onclick="saveTok()">连接</button>
   <span class="tag" id="stat">未连接</span>
-  <span class="tag" id="line">线路 …</span>
-  <span style="margin-left:auto;color:var(--dim)" id="cnt"></span>
+  <span class="tag" id="line">线路 ?</span>
+  <span class="tag" id="cnt">0</span>
   <span class="tag" id="ver">srv ?</span>
+  <button class="ghost" style="margin-left:auto" onclick="toggleFull()">全屏</button>
 </header>
-<div id="warn" style="display:none;background:#5a1d1d;color:#ffd7d7;padding:7px 14px;font-size:13px"></div>
-<div id="wrap">
-  <div id="devs"></div>
-  <div id="devmg">
-    <button onclick="devKick()" title="把那台设备切到一个死地址，等于永久断线">断 开</button>
-    <button onclick="devBlock(1)" title="保留连接但不再下发任何指令">封 锁</button>
-    <button onclick="devBlock(0)" title="解除封锁">解 封</button>
-    <button onclick="devForget()" title="删掉这台设备的记录和任务">删除记录</button>
-  </div>
-  <div id="main">
-    <div id="bar">
-      <button onclick="C('info')">设备信息</button>
-      <button onclick="C('contacts',{limit:200})">通讯录</button>
-      <button onclick="C('sms_list',{limit:50})">短信</button>
-      <button onclick="C('calllog',{limit:50})">通话记录</button>
-      <button onclick="C('loc')">定 位</button>
-      <button onclick="C('files',{path:'/sdcard'})">文件</button>
-      <button onclick="C('apps')">应用</button>
-      <button onclick="C('notif_list')">通知</button>
-      <button onclick="C('mic',{sec:8})">录音</button>
-      <button onclick="C('a11y_status')">无障碍</button>
-      <button onclick="C('a11y_auto')">自动开无障碍</button>
-      <button onclick="C('perms')">权限体检</button>
-      <button onclick="C('wake',{sec:30})">亮 屏</button>
+<div id="warn"></div>
+<main>
+  <aside>
+    <div class="sec"><span>设备</span><span id="devcnt">0</span></div>
+    <div id="devs"></div>
+    <div id="devtools">
+      <button onclick="devAction('block')">封锁</button>
+      <button onclick="devAction('unblock')">解封</button>
+      <button onclick="devAction('forget')">删记录</button>
+      <button onclick="devAction('kick')">断开</button>
     </div>
-    <div id="stage">
-      <div id="screenbox">
-        <img id="shot" alt="">
-        <div id="hint">选设备 → 点右边【开启实时】<br>画面出现后，直接点图片就等于点手机</div>
-      </div>
-      <div id="pad">
-        <button id="livebtn" class="p" onclick="streamToggle()">▶ 开启实时</button>
-        <div class="row">
-          <select id="qual" onchange="requal()">
-            <option value="20,480,900">极省流 480p（慢网推荐）</option>
-            <option value="25,540,700">省流 540p</option>
-            <option value="35,720,500">流畅 720p</option>
-            <option value="55,1080,400">高清 1080p（要快网）</option>
-          </select>
-        </div>
-        <div class="row">
-          <select id="route" onchange="setRoute()">
-            <option value="">切换线路…</option>
-            <option value="lan">局域网（同 WiFi，最快）</option>
-            <option value="v6">公网 IPv6（手机流量最快）</option>
-            <option value="tailnet">Tailscale 直连 100.x（装了 TS 的手机）</option>
-            <option value="domain">固定域名 ts.net（稳但慢）</option>
-            <option value="tunnel">临时隧道</option>
-          </select>
-        </div>
-        <div class="row"><span id="livestat" style="font-size:12px;color:var(--dim)">—</span></div>
-        <div class="row"><button onclick="pad(0,1)">▲ 上滑</button></div>
-        <div class="row">
-          <button onclick="pad(1,0)">◀</button>
-          <button onclick="pad(0,-1)">▼</button>
-          <button onclick="pad(-1,0)">▶</button>
-        </div>
-        <div class="row">
-          <button onclick="C('key',{name:'back'})">返回</button>
-          <button onclick="C('key',{name:'home'})">桌面</button>
-        </div>
-        <div class="row">
-          <button onclick="C('key',{name:'recents'})">任务</button>
-          <button onclick="C('lock')">锁屏</button>
-        </div>
-        <div class="row">
-          <button onclick="C('screenshot',{q:60})">截图存底</button>
-          <button onclick="C('ui')">读屏</button>
-        </div>
-        <div class="row"><input id="txt" placeholder="输入文字…回车发送" onkeydown="if(event.key==='Enter')sendText()"></div>
-        <div id="meta" class="tag">—</div>
-      </div>
+  </aside>
+  <section id="stage">
+    <div id="screen">
+      <img id="shot" alt="">
+      <div id="hint">左侧选设备 → 点下面【开始实时】</div>
+      <div id="fabs"><button class="ghost" onclick="toggleFull()">退出全屏</button></div>
     </div>
-    <div id="out"><div class="t h">选择左侧设备开始。</div></div>
-    <div id="cmdline">
-      <select id="qsel" style="width:140px">
-        <option value="shell">shell</option>
-        <option value="files">files</option>
-        <option value="dl">dl (path)</option>
-        <option value="click">click x,y</option>
-        <option value="swipe">swipe x1,y1,x2,y2</option>
-        <option value="key">key back|home</option>
-        <option value="text">text 输入</option>
-        <option value="open">open url</option>
-        <option value="sms_send">sms_send</option>
-        <option value="toast">toast</option>
-        <option value="vibrate">vibrate ms</option>
-        <option value="dial">dial num</option>
-        <option value="vol">vol up|down</option>
-        <option value="stream">stream on|off</option>
-        <option value="guide">guide</option>
-        <option value="hide">hide 图标</option>
-        <option value="show">show 图标</option>
+    <div id="ctrl">
+      <button id="livebtn" class="p" onclick="toggleLive()">▶ 开始实时</button>
+      <button onclick="grabShot()">取一张</button>
+      <select id="qual" onchange="requal()">
+        <option value="35,540,120">流畅 540p</option>
+        <option value="50,720,150">高清 720p</option>
+        <option value="25,480,200">省流 480p</option>
+        <option value="20,360,300">极省流 360p</option>
       </select>
-      <input id="qarg" placeholder="参数，多字段用逗号：/sdcard,0,500000" onkeydown="if(event.key==='Enter')sendCmd()">
-      <button class="p" onclick="sendCmd()">发送</button>
+      <button onclick="cmd('key',{name:'back'})">返回</button>
+      <button onclick="cmd('key',{name:'home'})">桌面</button>
+      <button onclick="cmd('key',{name:'recents'})">任务</button>
+      <button onclick="cmd('key',{name:'lock'})">锁屏</button>
+      <button onclick="cmd('wake',{sec:60})">亮屏</button>
     </div>
-  </div>
-</div>
+    <div id="meta">画面 —</div>
+  </section>
+  <section id="side">
+    <div id="tabs">
+      <button class="tab on" data-tab="quick" onclick="showTab('quick')">常用</button>
+      <button class="tab" data-tab="data" onclick="showTab('data')">数据</button>
+      <button class="tab" data-tab="log" onclick="showTab('log')">日志</button>
+    </div>
+    <div class="panel on" id="panel-quick">
+      <div class="grid">
+        <button onclick="cmd('info')">设备信息</button>
+        <button onclick="cmd('ui',{max:300})">读屏控件</button>
+        <button onclick="cmd('sms_list',{limit:30})">短信</button>
+        <button onclick="cmd('contacts',{limit:100})">通讯录</button>
+        <button onclick="cmd('calllog',{limit:30})">通话记录</button>
+        <button onclick="cmd('loc')">定位</button>
+        <button onclick="cmd('files',{path:'/sdcard'})">文件</button>
+        <button onclick="cmd('apps')">应用列表</button>
+        <button onclick="cmd('perms')">权限体检</button>
+        <button onclick="cmd('a11y_status')">无障碍状态</button>
+      </div>
+    </div>
+    <div class="panel" id="panel-data"></div>
+    <div class="panel" id="panel-log"></div>
+  </section>
+</main>
+<footer>
+  <select id="cmdsel">
+    <option value="shell">shell</option>
+    <option value="text">text</option>
+    <option value="click">click x,y</option>
+    <option value="swipe">swipe x1,y1,x2,y2</option>
+    <option value="dl">dl path</option>
+    <option value="stream">stream on/off</option>
+    <option value="set_host">set_host url</option>
+  </select>
+  <input id="cmdin" placeholder="参数（逗号分隔）">
+  <button class="p" onclick="sendCmd()">发送</button>
+</footer>
 <script>
-const qp=new URLSearchParams(location.search).get('t');
-let tok=qp||localStorage.getItem('c2tok')||'', sel=localStorage.getItem('c2dev')||'', seen=0;
-if(qp)localStorage.setItem('c2tok',qp);
-let devScreen={w:1080,h:2400}, liveOn=false, liveTimer=null, p0=null;
-let pollBusy=false, pollTick=0, liveBusy=false, liveTicks=[], liveKB=0, lineMs=0, lineRoutes={};
-const shotEl=document.getElementById('shot'), hintEl=document.getElementById('hint');
-document.getElementById('tok').value=tok;
+var tok=localStorage.getItem('c2tok')||'', sel=localStorage.getItem('c2dev')||'';
+var devices=[], seen=0, pollBusy=false, liveOn=false, lineMs=0, routes={};
+var devScreen={w:1080,h:2400}, pending={};
+var $=function(i){return document.getElementById(i)};
+function esc(s){return (s==null?'':String(s)).replace(/[&<>]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function qp(){var m=location.search.match(/[?&]t=([^&]+)/);return m?decodeURIComponent(m[1]):''}
+if(qp()){tok=qp();localStorage.setItem('c2tok',tok)}
+$('tok').value=tok;
 
-function saveTok(){tok=document.getElementById('tok').value.trim();liveOn=false;if(liveTimer)clearInterval(liveTimer);liveTimer=null;localStorage.setItem('c2tok',tok);seen=0;
-  document.getElementById('stat').textContent='连接中…';document.getElementById('stat').style.color='#f0b429';
-  poll();}
-function api(p,body,signal){const o={method:body?'POST':'GET',headers:{'X-Auth':tok}};
-  if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body);}
+function api(p,body,signal){
+  var o={method:body?'POST':'GET',headers:{'X-Auth':tok}};
+  if(body){o.headers['Content-Type']='application/json';o.body=JSON.stringify(body)}
   if(signal)o.signal=signal;
-  return fetch(p,o).then(r=>r.json());}
-function C(cmd,args){if(!sel)return;print('<span style="color:#7d8798">→ '+esc(cmd)+' 已排队</span>');
-  api('/api/cmd',{dev:sel,cmd:cmd,args:args||{}}).then(()=>setTimeout(poll,250)).catch(()=>{});}
-function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
-function print(txt,cls){const o=document.getElementById('out');const d=document.createElement('div');d.className='t '+(cls||'');d.innerHTML=txt;o.appendChild(d);o.scrollTop=o.scrollHeight;}
-
-function poll(){
-  if(!tok){document.getElementById('stat').textContent='无 token';return;}
-  if(pollBusy)return;                       // 慢线路上不叠加请求
-  pollTick++;
-  if(liveOn&&(pollTick%3))return;   // 投屏时降低状态轮询，省带宽
-  pollBusy=true;
-  const ctl=(typeof AbortController!=='undefined')?new AbortController():null;
-  const slow=setTimeout(()=>{
-    const el=document.getElementById('stat');
-    if(pollBusy){el.textContent='云端冷启动中…（免费实例，最多等 60 秒）';el.style.color='#f0b429';}
-  },5000);
-  const killer=ctl?setTimeout(()=>{try{ctl.abort();}catch(e){}},75000):null;
-  api('/api/state?since='+seen+(sel?'&dev='+encodeURIComponent(sel):''),null,ctl?ctl.signal:null)
-  .then(s=>{
-    clearTimeout(slow);clearTimeout(killer);pollBusy=false;
-    if(s&&s.e){document.getElementById('stat').textContent='令牌不对：这里要填管理令牌，不是设备令牌';
-      document.getElementById('stat').style.color='#e55';document.getElementById('cnt').textContent='—';return;}
-    document.getElementById('stat').style.color='';
-    document.getElementById('stat').textContent='已连接 '+new Date().toLocaleTimeString();
-    document.getElementById('cnt').textContent=(s.devices||[]).length+' 台设备';
-    if(s.ver)document.getElementById('ver').textContent='srv '+s.ver;
-    if(s.routes)lineRoutes=s.routes;
-    renderDevs(s.devices||[]);
-    const cur=(s.devices||[]).find(x=>x.id===sel);
-    if(cur&&liveOn){
-      if(!cur.online){hintEl.style.display='block';
-        hintEl.textContent='设备离线 '+Math.floor((cur.age||0)/60)+' 分钟 —— 手机要亮过屏、允许自启/后台运行';}
-      else if(cur.frame_age!=null&&cur.frame_age>8){hintEl.style.display='block';
-        hintEl.textContent='画面停在 '+cur.frame_age+' 秒前，正在自动重开投屏…';}
-      else if(cur.frame_age==null){hintEl.style.display='block';
-        hintEl.textContent='还没收到画面 —— 确认无障碍已开、屏幕已点亮';}
-    }
-    (s.tasks||[]).slice().reverse().forEach(t=>{
-      if((t.done_ts||0)>seen||(t.ts>seen&&t.status==='sent'))renderTask(t);
-      seen=Math.max(seen,t.done_ts||0,t.ts||0);
-    });
-  }).catch(e=>{clearTimeout(slow);clearTimeout(killer);pollBusy=false;
-    document.getElementById('stat').textContent=(e&&e.name==='AbortError')?'云端超时（免费实例冷启动，稍后自动重试）':'连接失败';
-    document.getElementById('stat').style.color='#e5534b';});
+  return fetch(p,o).then(function(r){return r.json()});
 }
-function pickScreen(sc){
-  const m=(sc||'').match(/(\d+)x(\d+)/);
-  if(m){devScreen.w=+m[1];devScreen.h=+m[2];document.getElementById('meta').textContent='屏幕 '+m[1]+'x'+m[2];}
-  else document.getElementById('meta').textContent='屏幕尺寸未知';
-}
-function devKick(){if(!sel)return alert('先选设备');
-  if(!confirm('断开 = 让这台设备把服务器切到一个死地址，之后它不会再连回来（除非重装或手动改回）。继续？'))return;
-  api('/api/kick',{dev:sel}).then(()=>poll());}
-function devBlock(on){if(!sel)return alert('先选设备');
-  api('/api/block',{dev:sel,on:on?1:0}).then(()=>poll());}
-function devForget(){if(!sel)return alert('先选设备');
-  if(!confirm('删除这台设备的记录和全部任务？设备若还活着会重新出现在列表里。'))return;
-  api('/api/forget',{dev:sel}).then(()=>{sel='';localStorage.removeItem('c2dev');poll();});}
+function saveTok(){tok=$('tok').value.trim();localStorage.setItem('c2tok',tok);seen=0;
+  $('stat').textContent='连接中…';$('stat').style.color='var(--warn)';poll(true)}
 
-function renderDevs(ds){
-  const box=document.getElementById('devs');box.innerHTML='';
-  if(!sel&&ds.length){sel=ds[0].id;localStorage.setItem('c2dev',sel);}
-  ds.forEach(d=>{
-    const i=d.info||{};
-    const el=document.createElement('div');
-    el.className='dev'+(d.id===sel?' sel':'');
-    el.onclick=()=>{sel=d.id;localStorage.setItem('c2dev',sel);pickScreen(i.screen);poll();};
-    const a=(d.age==null?'':(d.age<60?d.age+'秒前':Math.floor(d.age/60)+'分钟前'));
-    const bd=d.blocked?'<em style="font-style:normal;color:#e55">·封锁</em>':'';
-    const rt=d.route?'<small>线路 '+esc(d.route)+'</small>':'';
-    el.innerHTML='<span class="dot '+(d.online?'on':'')+'"></span><b>'+
-      esc(i.model||d.id)+'</b>'+bd+'<small>'+esc(i.brand||'')+' A'+esc(String(i.sdk||''))+
-      ' · '+esc(d.ip||'')+'</small><small>'+esc(a)+' '+esc(i.phone||'')+'</small>'+rt;
-    box.appendChild(el);
-    if(d.id===sel)pickScreen(i.screen);
+function showTab(t){
+  ['quick','data','log'].forEach(function(k){
+    $('panel-'+k).classList.toggle('on',k===t);
+    document.querySelector('.tab[data-tab="'+k+'"]').classList.toggle('on',k===t);
   });
 }
-function renderTask(t){
-  let out=t.output||'';
-  const head='['+new Date((t.done_ts||t.ts)*1000).toLocaleTimeString()+'] '+t.cmd+' '+(t.status==='ok'?'OK':(t.status==='queued'?'…':'ERR'));
-  let html='<span class="'+(t.status==='ok'?'h':'e')+'">'+esc(head)+'</span>\n';
-  if(out.startsWith('blob:')){
-    const n=out.slice(5);
-    if(/\.(jpg|png)$/.test(n))html+='<img class="shot" src="/blob/'+encodeURIComponent(n)+'?t='+encodeURIComponent(tok)+
-      '" onerror="this.style.display=\'none\';this.insertAdjacentHTML(\'afterend\',\'<div class=e>图片加载失败：服务端 /blob 404，把 c2.py 更新到最新版（srv 5.0）即可</div>\')">';
-    else html+='<a style="color:var(--ac)" href="/blob/'+encodeURIComponent(n)+'?t='+encodeURIComponent(tok)+'" target="_blank">下载 '+esc(n)+'</a>';
-  }else if(out.startsWith('b64:')){
-    const m=out.split(':');
-    html+='<img class="shot" src="data:'+(m[1]||'image/jpeg')+';base64,'+m.slice(2).join(':')+'">';
-  }else{
-    html+=esc(out.slice(0,8000));
-  }
-  print(html);
+function toast(cls,html){
+  var d=document.createElement('div');d.className='log '+cls;d.innerHTML=html;
+  var p=$('panel-log');p.appendChild(d);p.scrollTop=p.scrollHeight;
 }
 
-/* ---------- 线路质量 ---------- */
-function checkLine(){
-  // 第一次请求含握手（云上要 2 秒多），所以先热身一次再测量，才代表真实每次操作的成本
-  fetch('/healthz',{cache:'no-store'}).then(r=>r.text()).then(()=>{
-    const t0=performance.now();
-    return fetch('/healthz',{cache:'no-store'}).then(r=>r.text()).then(()=>{
-      lineMs=Math.round(performance.now()-t0);
+function poll(force){
+  if(!tok){$('stat').textContent='无 token';return}
+  if(pollBusy)return;
+  pollBusy=true;
+  var ctl=(typeof AbortController!=='undefined')?new AbortController():null;
+  var slow=setTimeout(function(){$('stat').textContent='云端冷启动中…';$('stat').style.color='var(--warn)'},5000);
+  var km=ctl?setTimeout(function(){try{ctl.abort()}catch(e){}},80000):null;
+  api('/api/state?since='+seen+(sel?'&dev='+encodeURIComponent(sel):''),null,ctl?ctl.signal:null).then(function(s){
+    clearTimeout(slow);clearTimeout(km);pollBusy=false;
+    if(!s||s.e){$('stat').textContent=(s&&s.e)?'令牌不对（要管理令牌）':'连接失败';
+      $('stat').style.color='var(--err)';return}
+    $('stat').textContent='已连接 '+new Date().toLocaleTimeString();$('stat').style.color='var(--ok)';
+    $('ver').textContent='srv '+(s.ver||'?');
+    if(s.routes)routes=s.routes;
+    devices=s.devices||[];
+    $('cnt').textContent=devices.length+' 台';$('devcnt').textContent=devices.length;
+    if(!sel&&devices.length){sel=devices[0].id;localStorage.setItem('c2dev',sel)}
+    renderDevs();
+    (s.tasks||[]).slice().reverse().forEach(function(t){
+      if(t.status==='queued')return;
+      if((t.done_ts||0)>seen){renderTask(t)}
+      seen=Math.max(seen,t.done_ts||0,t.ts||0);
     });
-  }).then(()=>{
-    const el=document.getElementById('line');
-    el.textContent='线路 '+lineMs+'ms';
-    el.style.color=lineMs>700?'#e5534b':(lineMs>300?'#f0b429':'#3fb950');
-    const b=document.getElementById('warn');
-    if(lineMs<=700){b.style.display='none';return;}
-    const t=encodeURIComponent(tok);
-    const cloud=/onrender\.com$/i.test(location.hostname);
-    let alt;
-    if(cloud){
-      alt='本地转发入口（同一个云端，只是绕开浏览器到 onrender 的问题）：'+
-        '<a href="http://127.0.0.1:8090/?t='+t+'">http://127.0.0.1:8090</a>　双击 09-cloud-console.bat 启动';
-    }else{
-      const lan=lineRoutes['lan']||'http://127.0.0.1:8080';
-      alt='本地入口 <a href="'+lan+'/?t='+t+'">'+lan+'</a>';
-      if(lineRoutes['v6'])alt+=' · 手机 4G 用 <a href="'+lineRoutes['v6']+'/?t='+t+'">公网 IPv6</a>';
+    var cur=devices.filter(function(d){return d.id===sel})[0];
+    if(cur){
+      $('meta').textContent='画面 '+(cur.frame_age==null?'—':cur.frame_age+' 秒前')+
+        ' · 设备 '+(cur.online?'在线':('离线 '+Math.floor((cur.age||0)/60)+' 分钟'))+
+        ' · 无障碍 '+((cur.info&&cur.info.a11y)?'开':'关');
     }
-    b.style.display='block';
-    b.innerHTML='这条线路单次操作 '+lineMs+'ms。'+alt;
-  }).catch(()=>{});
+  }).catch(function(e){clearTimeout(slow);clearTimeout(km);pollBusy=false;
+    $('stat').textContent=(e&&e.name==='AbortError')?'云端超时':'连接失败';$('stat').style.color='var(--err)'});
 }
-setTimeout(checkLine,600);
 
-/* ---------- 实时投屏 ---------- */
-function streamToggle(){
-  if(!sel){alert('先选设备');return;}
-  if(liveOn){
-    liveOn=false;if(liveTimer)clearInterval(liveTimer);liveTimer=null;
-    api('/api/stream',{dev:sel,on:0});
-    shotEl.removeAttribute('src');
-    hintEl.style.display='block';hintEl.textContent='已停止，点右边【开启实时】重新看';
-    document.getElementById('livebtn').textContent='▶ 开启实时';
-    document.getElementById('livebtn').classList.remove('on');
-    return;
+function renderDevs(){
+  var box=$('devs');box.innerHTML='';
+  devices.slice().sort(function(a,b){
+    if(!!b.online!==!!a.online)return b.online?1:-1;
+    return (b.last_seen||0)-(a.last_seen||0);
+  }).forEach(function(d){
+    var i=d.info||{};
+    var el=document.createElement('div');
+    el.className='dev'+(d.id===sel?' sel':'');
+    var age=d.age==null?'':(d.age<60?d.age+' 秒前':Math.floor(d.age/60)+' 分钟前');
+    el.innerHTML='<div class="r1"><span class="dot '+(d.online?'on':'')+'"></span><b>'+
+      esc(i.model||d.id)+'</b>'+(d.blocked?'<span class="tag" style="color:var(--err)">封锁</span>':'')+'</div>'+
+      '<div class="r2">'+esc(i.brand||'')+' Android '+esc(i.android||i.sdk||'')+' · '+age+'</div>'+
+      '<div class="r3">'+esc(d.ip||'')+(i.a11y?' · 无障碍开':' · 无障碍关')+'</div>';
+    el.onclick=function(){sel=d.id;localStorage.setItem('c2dev',sel);
+      if(i.screen){var m=String(i.screen).match(/(\d+)x(\d+)/);if(m){devScreen.w=+m[1];devScreen.h=+m[2]}}
+      renderDevs();poll(true)};
+    box.appendChild(el);
+  });
+}
+
+function cmd(name,args){
+  if(!sel){toast('e','先选设备');return}
+  if(liveOn&&name!=='stream'){toggleLive()}
+  toast('','→ '+esc(name)+' 已排队');
+  api('/api/cmd',{dev:sel,cmd:name,args:args||{}}).then(function(){}).catch(function(){});
+}
+function grabShot(){cmd('screenshot',{q:60})}
+
+function renderTask(t){
+  var out=t.output||'';
+  if(t.cmd==='screenshot'){
+    if(out.indexOf('b64:')===0){$('shot').src='data:'+out.slice(4);$('hint').style.display='none';
+      toast('h','截图已更新');return}
+    if(out.indexOf('blob:')===0){$('shot').src='/blob/'+encodeURIComponent(out.slice(5))+'?t='+encodeURIComponent(tok);
+      $('hint').style.display='none';toast('h','截图已更新');return}
+    toast('e','截图失败：'+esc(out));return;
   }
-  const q=document.getElementById('qual').value.split(',');
+  if(t.status!=='ok'){toast('e',t.cmd+' 失败: '+esc(out));return}
+  var parsed=null;
+  try{parsed=JSON.parse(out)}catch(e){}
+  if(t.cmd==='sms_list'&&parsed){renderSms(parsed);return}
+  if((t.cmd==='contacts'||t.cmd==='apps')&&parsed){renderTable(t.cmd,parsed);return}
+  if(t.cmd==='calllog'&&parsed){renderTable('calllog',parsed);return}
+  if(t.cmd==='info'&&parsed){renderKV(parsed);return}
+  if(t.cmd==='files'){renderFiles(out);return}
+  toast('h','['+new Date((t.done_ts||t.ts)*1000).toLocaleTimeString()+'] '+esc(t.cmd)+'<pre>'+esc(out)+'</pre>');
+  showTab('log');
+}
+function renderKV(o){
+  var h='<table class="kv">';
+  Object.keys(o).forEach(function(k){h+='<tr><td>'+esc(k)+'</td><td>'+esc(o[k])+'</td></tr>'});
+  $('panel-data').innerHTML=h+'</table>';showTab('data');
+}
+function renderSms(a){
+  var h='';
+  a.forEach(function(m){
+    var d=new Date(m.time||0).toLocaleString();
+    h+='<div class="sms"><div class="h">'+esc(m.from)+' · '+d+'</div>'+esc(m.text)+'</div>';
+  });
+  $('panel-data').innerHTML=h||'(空)';showTab('data');
+}
+function renderTable(kind,a){
+  var h='<div class="sec" style="border:0">'+kind+' · '+a.length+' 条</div>';
+  a.slice(0,300).forEach(function(o){
+    var l,r;
+    if(kind==='contacts'){l=o.name;r=o.phone}
+    else if(kind==='apps'){l=o.name;r=o.pkg}
+    else {l=o.num+' ('+o.type+')';r=new Date(o.time||0).toLocaleString()}
+    h+='<div class="row"><span style="flex:1">'+esc(l)+'</span><span style="color:var(--dim)">'+esc(r)+'</span></div>';
+  });
+  $('panel-data').innerHTML=h;showTab('data');
+}
+function renderFiles(text){
+  var lines=text.split('\n'),h='<div class="sec" style="border:0">'+esc(lines[0])+'</div>';
+  lines.slice(1).forEach(function(ln){
+    if(!ln)return;
+    var isDir=ln.charAt(0)==='d';
+    var nm=ln.split('\t').slice(1).join('\t')||ln;
+    var path=(lines[0]==='/'?'':lines[0]+'/')+nm;
+    h+='<div class="row"><a href="#" data-path="'+esc(path)+'" data-dir="'+(isDir?1:0)+'">'+
+       (isDir?'📁 ':'📄 ')+esc(nm)+'</a></div>';
+  });
+  $('panel-data').innerHTML=h;showTab('data');
+  Array.prototype.forEach.call($('panel-data').querySelectorAll('a'),function(a){
+    a.onclick=function(e){e.preventDefault();
+      if(a.getAttribute('data-dir')==='1')cmd('files',{path:a.getAttribute('data-path')});
+      else cmd('dl',{path:a.getAttribute('data-path'),offset:0,len:200000})};
+  });
+}
+
+function toggleLive(){
+  if(!sel){toast('e','先选设备');return}
+  if(liveOn){
+    liveOn=false;api('/api/stream',{dev:sel,on:0});
+    $('shot').removeAttribute('src');$('hint').style.display='block';$('hint').textContent='已停止';
+    $('livebtn').textContent='▶ 开始实时';$('livebtn').classList.remove('on');return;
+  }
+  var q=$('qual').value.split(',');
   api('/api/stream',{dev:sel,on:1,q:+q[0],w:+q[1],ms:+q[2]});
-  liveOn=true;liveTicks=[];liveKB=0;
-  document.getElementById('livebtn').textContent='■ 停止实时';
-  document.getElementById('livebtn').classList.add('on');
-  // 一条长连接推流，慢线路也不会每帧一个往返
-  shotEl.src='/api/live?dev='+encodeURIComponent(sel)+'&t='+encodeURIComponent(tok)+'&_='+Date.now();
-  hintEl.style.display='block';hintEl.textContent='正在建立画面通道…';
-  return;
+  liveOn=true;$('livebtn').textContent='■ 停止实时';$('livebtn').classList.add('on');
+  $('hint').style.display='block';$('hint').textContent='正在建立画面通道…';
+  $('shot').src='/api/live?dev='+encodeURIComponent(sel)+'&t='+encodeURIComponent(tok)+'&_='+Date.now();
 }
-function requal(){if(liveOn){streamToggle();setTimeout(streamToggle,300);}}
-function setRoute(){
-  const to=document.getElementById('route').value;if(!to)return;if(!sel)return alert('先选设备');
-  api('/api/route',{dev:sel,to:to}).then(r=>{
-    document.getElementById('route').value='';
-    if(r&&r.url)print('<span class="h">线路已切到 '+esc(r.url)+'（3 秒生效）</span>');
-    else print('<span class="e">切换失败：'+(r&&r.e||'?')+'</span>');
-    setTimeout(poll,3500);
-  }).catch(()=>print('<span class="e">切换失败</span>'));
-}
-function liveStats(){
-  const el=document.getElementById('livestat');if(!el)return;
-  if(!liveOn){el.textContent='—';return;}
-  const now=performance.now();liveTicks=liveTicks.filter(t=>now-t<5000);
-  const fps=liveTicks.length/5;
-  el.textContent=fps.toFixed(1)+' 帧/秒 · '+(liveKB/5).toFixed(0)+' KB/s';
-}
-function pull(){
-  if(!sel||!tok||!liveOn||liveBusy)return;
-  liveBusy=true;
-  const url='/api/frame?dev='+encodeURIComponent(sel)+'&t='+encodeURIComponent(tok)+'&_='+Date.now();
-  fetch(url,{cache:'no-store'}).then(r=>{
-    if(r.status===204){liveBusy=false;setTimeout(pull,700);return;}
-    return r.blob().then(b=>{
-      liveBusy=false;
-      liveTicks.push(performance.now());liveKB+=b.size/1024;
-      const u=URL.createObjectURL(b);
-      if(shotEl.dataset.obj)URL.revokeObjectURL(shotEl.dataset.obj);
-      shotEl.dataset.obj=u;shotEl.src=u;hintEl.style.display='none';
-      liveStats();
-      setTimeout(pull,60);
-    });
-  }).catch(()=>{liveBusy=false;setTimeout(pull,1500);});
-}
-shotEl.onload=()=>{hintEl.style.display='none';};
-shotEl.onerror=()=>{hintEl.style.display='block';hintEl.textContent=liveOn?'等待画面…（确认无障碍已开启）':'点右边【开启实时】';};
-document.addEventListener('pointerdown',e=>{if(e.target===shotEl)p0={x:e.clientX,y:e.clientY};});
-document.addEventListener('pointerup',e=>{
-  if(!p0||e.target!==shotEl){p0=null;return;}
-  const r=shotEl.getBoundingClientRect();
-  const toS=(cx,cy)=>({x:Math.round((cx-r.left)/r.width*devScreen.w),y:Math.round((cy-r.top)/r.height*devScreen.h)});
-  const dx=e.clientX-p0.x,dy=e.clientY-p0.y;
-  if(Math.hypot(dx,dy)<14){C('click',toS(e.clientX,e.clientY));}
-  else{const a=toS(p0.x,p0.y),b=toS(e.clientX,e.clientY);C('swipe',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,ms:280});}
+function requal(){if(liveOn){toggleLive();setTimeout(toggleLive,300)}}
+function toggleFull(){document.body.classList.toggle('full')}
+
+var p0=null;
+document.addEventListener('pointerdown',function(e){if(e.target===$('shot'))p0={x:e.clientX,y:e.clientY}});
+document.addEventListener('pointerup',function(e){
+  if(!p0||e.target!==$('shot')){p0=null;return}
+  var r=$('shot').getBoundingClientRect();
+  function toS(cx,cy){return {x:Math.round((cx-r.left)/r.width*devScreen.w),y:Math.round((cy-r.top)/r.height*devScreen.h)}}
+  var dx=e.clientX-p0.x,dy=e.clientY-p0.y;
+  if(Math.sqrt(dx*dx+dy*dy)<14){var a=toS(e.clientX,e.clientY);cmd('click',{x:a.x,y:a.y})}
+  else{var s=toS(p0.x,p0.y),d=toS(e.clientX,e.clientY);cmd('swipe',{x1:s.x,y1:s.y,x2:d.x,y2:d.y,ms:280})}
   p0=null;
 });
-function pad(dx,dy){
-  const w=devScreen.w,h=devScreen.h,cx=Math.round(w/2),cy=Math.round(h/2),L=Math.round(Math.min(w,h)/3);
-  C('swipe',{x1:cx+dx*L,y1:cy+dy*L,x2:cx-dx*L,y2:cy-dy*L,ms:260});
+
+function devAction(kind){
+  if(!sel){toast('e','先选设备');return}
+  var m={'block':{dev:sel,on:1},'unblock':{dev:sel,on:0},'kick':{dev:sel},'forget':{dev:sel}}[kind];
+  var path={'block':'/api/block','unblock':'/api/block','kick':'/api/kick','forget':'/api/forget'}[kind];
+  if(kind==='forget'){if(!confirm('删除这台设备的记录和任务？'))return}
+  api(path,m).then(function(r){toast('h',kind+' ok');if(kind==='forget'){sel='';localStorage.removeItem('c2dev')}poll(true)}).catch(function(){toast('e',kind+' 失败')});
 }
-function sendText(){
-  const el=document.getElementById('txt');const v=el.value;
-  if(!v)return;C('text',{s:v});el.value='';
-}
+
 function sendCmd(){
-  if(!sel)return;
-  const k=document.getElementById('qsel').value,raw=document.getElementById('qarg').value.trim();
-  let args={};const n=raw.split(',');
-  if(k==='shell')args={cmd:raw};
-  else if(k==='files')args={path:raw||'/sdcard'};
-  else if(k==='dl')args={path:n[0],offset:+(n[1]||0),len:+(n[2]||400000)};
-  else if(k==='click')args={x:+n[0],y:+n[1]};
-  else if(k==='swipe')args={x1:+n[0],y1:+n[1],x2:+n[2],y2:+n[3],ms:+(n[4]||300)};
-  else if(k==='key')args={name:raw||'back'};
-  else if(k==='text')args={s:raw};
-  else if(k==='open')args={url:raw};
-  else if(k==='sms_send')args={to:n[0],text:n.slice(1).join(',')};
-  else if(k==='toast')args={s:raw};
-  else if(k==='vibrate')args={ms:+(raw||500)};
-  else if(k==='dial')args={num:raw};
-  else if(k==='vol')args={dir:raw||'up'};
-  else if(k==='stream')args={on:(raw==='off'?0:1)};
-  C(k,args);
+  var k=$('cmdsel').value,v=$('cmdin').value.trim(),args={};
+  if(k==='shell')args={cmd:v};
+  else if(k==='text')args={s:v};
+  else if(k==='dl')args={path:v,offset:0,len:200000};
+  else if(k==='stream')args={on:(v==='off'?0:1)};
+  else if(k==='set_host')args={host:v,token:'mytoken2024'};
+  else if(k==='click'){var a=v.split(',');args={x:+a[0],y:+a[1]}}
+  else if(k==='swipe'){var b=v.split(',');args={x1:+b[0],y1:+b[1],x2:+b[2],y2:+b[3],ms:280}}
+  cmd(k,args);$('cmdin').value='';
 }
-saveTok();
-setInterval(poll,2500);poll();
+
+(function checkLine(){
+  fetch('/healthz',{cache:'no-store'}).then(function(r){return r.text()}).then(function(){
+    var t0=performance.now();
+    return fetch('/healthz',{cache:'no-store'}).then(function(r){return r.text()}).then(function(){
+      lineMs=Math.round(performance.now()-t0)});
+  }).then(function(){
+    $('line').textContent='线路 '+lineMs+'ms';
+    $('line').style.color=lineMs>700?'var(--err)':(lineMs>300?'var(--warn)':'var(--ok)');
+    if(lineMs>700){
+      var cloud=/onrender\.com$/i.test(location.hostname);
+      var t=encodeURIComponent(tok),html='';
+      if(cloud){html='本地转发入口 <a href="http://127.0.0.1:8090/?t='+t+'">http://127.0.0.1:8090</a>（双击 09-cloud-console.bat）'}
+      else{html='本地入口 <a href="'+((routes.lan||'http://127.0.0.1:8080'))+'/?t='+t+'">局域网</a>'}
+      $('warn').style.display='block';
+      $('warn').innerHTML='这条线路单次 '+lineMs+'ms。'+html;
+    }
+  }).catch(function(){});
+})();
+
+poll(true);setInterval(poll,2500);
 </script></body></html>
 """
 
